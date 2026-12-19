@@ -242,6 +242,21 @@ dialog h2{font-size:18px;margin-bottom:18px}
 .dlg-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:22px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;display:flex;gap:16px;align-items:center;background:#20262b;color:#fff;border:1px solid #444d55;padding:11px 16px;border-radius:12px;font-weight:500;width:max-content;max-width:calc(100vw - 24px)}
 .toast button{color:#9fd3e4;font-weight:700}
+/* Registro de estudos */
+.log{max-width:760px}
+.log-intro{font-size:15px;line-height:1.6;margin-bottom:18px;max-width:60ch}
+.log .bar-row{margin-bottom:24px}
+.entry{border-top:1px solid var(--line);padding:20px 0 24px}
+.entry header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.entry h2{font-size:17px}
+.entry h2::first-letter{text-transform:uppercase}
+.entry h3{font-size:13px;color:var(--muted);margin:14px 0 4px}
+.entry ul{list-style:none;padding:0}
+.entry li{padding:5px 0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.entry li a{color:var(--accent-dark);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.entry li b{display:block;color:var(--ink);font-weight:600}
+.entry p{font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.log-backup{border-top:1px solid var(--line);padding-top:20px}
 @media(max-width:760px){
   .two{grid-template-columns:1fr}
   .a-row{flex-wrap:wrap;padding:10px 12px}
@@ -264,6 +279,7 @@ dialog h2{font-size:18px;margin-bottom:18px}
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11H3zM9 21v-8h6v8"/></symbol>
   <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
   <symbol id="playlist" viewBox="0 0 24 24"><path d="M2 5h13M2 12h11M2 19h9M20 16V5l2 1"/><circle cx="17.500" cy="17" r="2.500"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M12 8h4M12 12h4"/></symbol>
   <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.700L21 8M21 3v5h-5"/></symbol>
   <symbol id="palette" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c2 0 2.500-1.500 1.700-2.800C12.500 17 14 15 16 15h2.500a3.500 3.500 0 0 0 3.500-3.500C22 6 17.500 2 12 2z"/><path d="M7 12h.01M9 7.500h.01M14 6.500h.01M17.500 10h.01" stroke-width="2.600"/></symbol>
   <symbol id="help" viewBox="0 0 24 24"><path d="M3 21l1-5a9.500 9.500 0 1 1 4 4zM9.500 9a2.600 2.600 0 1 1 3.500 2.500c-.8.4-1 .9-1 1.700M12 16.500h.01"/></symbol>
@@ -310,7 +326,8 @@ dialog h2{font-size:18px;margin-bottom:18px}
       <a class="nav-item" href="#"><svg class="i"><use href="#home"/></svg>Meu Progresso</a>
       <button class="nav-item" data-account><svg class="i"><use href="#user"/></svg>Meu Perfil</button>
       <a class="nav-item" href="#"><svg class="i"><use href="#playlist"/></svg>Playlist</a>
-      <a class="nav-item" href="#"><svg class="i"><use href="#refresh"/></svg>SRS</a>
+      <a class="nav-item" id="navRegistro" href="#registro"><svg class="i"><use href="#book"/></svg>Registro de estudos</a>
+      <a class="nav-item" href="https://ankiweb.net/decks" target="_blank" rel="noopener" title="Abrir o AnkiWeb em outra aba"><svg class="i"><use href="#refresh"/></svg>SRS (AnkiWeb)</a>
       <button class="nav-item" id="visual"><svg class="i"><use href="#palette"/></svg>Visual</button>
       <a class="nav-item" id="support" href="#"><svg class="i"><use href="#help"/></svg>Suporte</a>
       <button class="nav-item" id="navLogin"><svg class="i"><use href="#login"/></svg><span>Entrar/Criar conta</span></button>
@@ -377,6 +394,20 @@ dialog h2{font-size:18px;margin-bottom:18px}
         <footer><button id="prev"><svg class="i"><use href="#chev-l"/></svg>Anterior</button><button class="primary" id="next">Próxima<svg class="i"><use href="#chev"/></svg></button></footer>
       </section>
     </aside>
+
+    <section class="admin" id="logView" hidden>
+      <div class="admin-in log">
+        <div class="admin-top">
+          <button class="icon-btn" data-toggle aria-label="Mostrar ou ocultar menu" aria-controls="sidebar" aria-expanded="true"><svg class="i"><use href="#panel"/></svg></button>
+          <h1>Registro de estudos</h1>
+          <button class="icon-btn" data-theme-btn><svg class="i"><use href="#moon"/></svg></button>
+        </div>
+        <p class="log-intro">Anote os vídeos que viu e as frases que aprendeu em cada dia. Seu registro fica salvo só neste navegador.</p>
+        <div class="bar-row"><button class="btn main-btn" id="logNew">Novo registro</button><a class="btn" href="https://ankiweb.net/decks" target="_blank" rel="noopener">Revisar no AnkiWeb</a></div>
+        <div id="logList"></div>
+        <div class="bar-row log-backup"><button class="btn" id="logExport">Baixar backup</button><button class="btn" id="logImport">Importar backup</button><input type="file" id="logFile" accept=".json,application/json" hidden></div>
+      </div>
+    </section>
 
     <section class="admin" id="adminView" hidden>
       <div class="admin-in">
@@ -834,17 +865,86 @@ document.querySelector('.tabs').onclick = e => {
   const b = e.target.closest('[data-tab]'); if(b){ aTab = b.dataset.tab; users = null; renderAdmin(); }
 };
 
+/* ---------- Registro de estudos ---------- */
+// Fica no navegador de quem escreve: [{id, date:'AAAA-MM-DD', videos, phrases, notes}], com um item por linha.
+const LOG = 'curso.registro';
+const logClean = a => (Array.isArray(a)?a:[]).filter(x=>x && /^\d{4}-\d\d-\d\d$/.test(x.date) && !isNaN(new Date(x.date+'T12:00'))).map(x=>{
+  const s = k => typeof x[k]==='string' ? x[k] : '';
+  return {id:s('id')||uid(),date:x.date,videos:s('videos'),phrases:s('phrases'),notes:s('notes')};
+});
+const logGet = () => logClean(store.get(LOG));
+function logSet(list){
+  if(!store.set(LOG,list)) throw Error('Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado.');
+  renderLog();
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const lines = s => s.split('\n').map(x=>x.trim()).filter(Boolean);
+const cut = (s,k) => k<0 ? [s,''] : [s.slice(0,k).trim(),s.slice(k+1).trim()];
+function videoLine(s){
+  let [name,url] = cut(s,s.lastIndexOf('|'));
+  if(!url && /^https?:\/\//i.test(name)) url = name;
+  return safeUrl(url) && url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name||url)}</a></li>` : `<li>${esc(s)}</li>`;
+}
+function phraseLine(s){ const [en,pt] = cut(s,s.indexOf('|')); return `<li><b lang="en">${esc(en)}</b>${esc(pt)}</li>`; }
+function renderLog(){
+  const list = logGet().map((x,i)=>[x,i]).sort(([a,i],[b,j])=>b.date.localeCompare(a.date)||j-i).map(([x])=>x);
+  const part = (title,s,fn) => lines(s).length ? `<h3>${title}</h3><ul>${lines(s).map(fn).join('')}</ul>` : '';
+  $('logList').innerHTML = list.map(x=>{
+    const day = new Date(x.date+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    return `<article class="entry"><header><h2>${day}</h2><span class="tools"><button data-log="edit" data-id="${esc(x.id)}" title="Editar" aria-label="Editar: ${day}">${icon('pencil')}</button><button class="del" data-log="del" data-id="${esc(x.id)}" title="Excluir" aria-label="Excluir: ${day}">${icon('trash')}</button></span></header>${part('Vídeos que vi',x.videos,videoLine)}${part('Frases que aprendi',x.phrases,phraseLine)}${x.notes?`<h3>Anotações</h3><p>${esc(x.notes)}</p>`:''}</article>`;
+  }).join('') || '<p class="empty">Nenhum registro ainda. Clique em "Novo registro" para anotar o estudo de hoje.</p>';
+  $('logExport').disabled = !list.length;
+}
+function logForm(x){
+  openForm(x?'Editar registro':'Novo registro',[
+    {k:'date',label:'Data',type:'date',value:x?.date||today(),req:1},
+    {k:'videos',label:'Vídeos que vi',type:'area',value:x?.videos,hint:'Um por linha: nome | link'},
+    {k:'phrases',label:'Frases que aprendi',type:'area',value:x?.phrases,hint:'Uma por linha: frase | tradução'},
+    {k:'notes',label:'Anotações',type:'area',value:x?.notes}
+  ],v=>{
+    if(!v.videos && !v.phrases && !v.notes) throw Error('Escreva pelo menos um vídeo, uma frase ou uma anotação.');
+    const list = logGet(), i = x ? list.findIndex(y=>y.id===x.id) : -1;
+    if(i<0) list.push({id:x?.id||uid(),...v}); else list[i] = {...list[i],...v};
+    logSet(list); toast('Registro salvo');
+  });
+}
+$('logNew').onclick = () => logForm();
+$('logList').onclick = e => {
+  const b = e.target.closest('[data-log]'); if(!b) return;
+  const list = logGet(), i = list.findIndex(x=>x.id===b.dataset.id), x = list[i]; if(!x) return renderLog();
+  if(b.dataset.log==='edit') return logForm(x);
+  try{ logSet(list.filter(y=>y!==x)); }catch(err){ return toast(err.message); }
+  toast('Registro excluído',()=>{ try{ const now = logGet(); now.splice(i,0,x); logSet(now); toast('Registro recuperado'); }catch(err){ toast(err.message); } });
+};
+$('logExport').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(logGet(),null,2)],{type:'application/json'}));
+  a.download = `registro-de-estudos-${today()}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('logImport').onclick = () => $('logFile').click();
+$('logFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  let add; try{ add = logClean(JSON.parse(await f.text())); }catch{ add = []; }
+  if(!add.length) return toast('Este arquivo não é um backup do registro de estudos.');
+  // Junta com o que já existe: só entram os registros que ainda não estão aqui.
+  const list = logGet(), ids = new Set(list.map(x=>x.id)), fresh = add.filter(x=>!ids.has(x.id));
+  try{ logSet([...list,...fresh]); toast(fresh.length?count(fresh.length,'registro importado','registros importados'):'Todos esses registros já estavam aqui'); }catch(err){ toast(err.message); }
+};
+
 function route(){
   if(location.hash==='#admin' && !isAdmin()){ history.replaceState(null,'','#aulas'); if(!user && !STATIC) openLogin('Entre com uma conta de administrador.'); }
-  const adm = location.hash==='#admin';
-  $('adminView').hidden = !adm;
-  document.querySelector('.content').hidden = document.querySelector('.side').hidden = adm;
-  $('navAdmin').classList.toggle('active',adm); $('navAulas').classList.toggle('active',!adm);
-  if(adm){ $('media').querySelector('video')?.pause(); renderAdmin(); }
+  const adm = location.hash==='#admin', log = location.hash==='#registro';
+  $('adminView').hidden = !adm; $('logView').hidden = !log;
+  document.querySelector('.content').hidden = document.querySelector('.side').hidden = adm||log;
+  $('navAdmin').classList.toggle('active',adm); $('navRegistro').classList.toggle('active',log); $('navAulas').classList.toggle('active',!adm&&!log);
+  if(adm||log) $('media').querySelector('video')?.pause();
+  if(adm) renderAdmin();
+  if(log) renderLog();
   if(innerWidth<=760) collapse(true);
 }
 addEventListener('hashchange',route);
 matchMedia('(max-width:760px)').onchange = e => collapse(e.matches);
+addEventListener('storage',e=>{ if(e.key===LOG) renderLog(); });
 addEventListener('storage',e=>{ if(LOCAL && !STATIC && e.key==='curso.dados' && !$('dlg').open){ data = loadData(); render(); renderAdmin(); } });
 if(STATIC){
   document.querySelectorAll('[data-account],#navLogin').forEach(e=>e.hidden=true);
