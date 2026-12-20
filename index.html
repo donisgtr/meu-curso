@@ -402,8 +402,8 @@ dialog h2{font-size:18px;margin-bottom:18px}
           <h1>Registro de estudos</h1>
           <button class="icon-btn" data-theme-btn><svg class="i"><use href="#moon"/></svg></button>
         </div>
-        <p class="log-intro">Anote os vídeos que viu e as frases que aprendeu em cada dia. Seu registro fica salvo só neste navegador.</p>
-        <div class="bar-row"><button class="btn main-btn" id="logNew">Novo registro</button><a class="btn" href="https://ankiweb.net/decks" target="_blank" rel="noopener">Revisar no AnkiWeb</a></div>
+        <p class="log-intro">Anote os vídeos que viu e as frases que aprendeu em cada dia. <span id="logWhere"></span></p>
+        <div class="bar-row"><button class="btn main-btn" id="logNew">Novo registro</button><a class="btn" href="https://ankiweb.net/decks" target="_blank" rel="noopener">Revisar no AnkiWeb</a><button class="btn" id="logLogin" hidden>Entrar com Google</button></div>
         <div id="logList"></div>
         <div class="bar-row log-backup"><button class="btn" id="logExport">Baixar backup</button><button class="btn" id="logImport">Importar backup</button><input type="file" id="logFile" accept=".json,application/json" hidden></div>
       </div>
@@ -477,6 +477,11 @@ const store = {
 function loadData(){ try{ return normalize(store.get('curso.dados')); }catch{ return normalize(INITIAL); } }
 // Aberta direto do arquivo, a página funciona sozinha e salva no navegador. Pelo servidor, usa login e banco.
 const STATIC = document.documentElement.dataset.modo==='estatico'; // versão pública, sem login nem painel (veja site.mjs)
+// Login e banco do Firebase na versão pública. Com a configuração vazia, tudo fica só no navegador.
+// Estes dados são públicos por natureza: quem protege o banco são as regras em firebase/firestore.rules.
+const CLOUD = {apiKey:'AIzaSyCr_RCHseQndPopJg_UwxPVvuede4mcmng',authDomain:'registro-progresso-ingles.firebaseapp.com',projectId:'registro-progresso-ingles',appId:'1:610352549089:web:8c19b5331c3ed7dc83bba0'};
+const CLOUD_SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
+const cloudOn = STATIC && !!CLOUD.projectId;
 const LOCAL = STATIC || !location.protocol.startsWith('http');
 let user = null, needsSetup = false, version = 0;
 let data = LOCAL && !STATIC ? loadData() : normalize(INITIAL);
@@ -597,6 +602,11 @@ $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('done').onclick = async () => {
   if(!LOCAL && !user) return openLogin('Entre para salvar o seu progresso.');
+  if(cloudOn && user){
+    // A tela muda sozinha, porque o Firestore avisa na hora, e volta atrás se a gravação falhar.
+    const {F,db} = cloud, on = !done.has(currentId);
+    return sure(F.setDoc(F.doc(db,'users',user.uid),{progress:on?F.arrayUnion(currentId):F.arrayRemove(currentId)},{merge:true})).catch(e=>toast(e.message));
+  }
   const id = currentId, flip = () => { done.has(id)?done.delete(id):done.add(id); render(); };
   flip();
   if(LOCAL) return store.set('curso.progresso',[...done]);
@@ -763,6 +773,13 @@ const NAME = {k:'name',label:'Nome',req:1,ac:'name'}, MAIL = {k:'email',label:'E
 const NEWPASS = {k:'password',label:'Senha',type:'password',req:1,min:8,ac:'new-password',hint:'Pelo menos 8 caracteres'};
 const enter = path => async v => { const s = await api('POST',path,v); useState(s); toast(`Olá, ${s.user.name}!`); };
 function openLogin(note=''){
+  if(cloudOn){
+    if(!cloud) return toast(authReady?'Não foi possível carregar o login. Confira a internet e recarregue a página.':'O login ainda está carregando. Tente de novo em instantes.');
+    return openForm('Entrar',[],async()=>{
+      try{ const {user:u} = await cloud.A.signInWithPopup(cloud.auth,new cloud.A.GoogleAuthProvider()); toast(`Olá, ${u.displayName||'estudante'}!`); }
+      catch(e){ throw cloudError(e); }
+    },{submit:'Entrar com Google',note:'Seu progresso e seu registro de estudos ficam na sua conta, em qualquer aparelho. O que já está salvo neste navegador vai junto.'});
+  }
   if(LOCAL) return toast('O login funciona quando a página é aberta pelo servidor.');
   if(needsSetup) return openSetup();
   openForm('Entrar',[MAIL,{k:'password',label:'Senha',type:'password',req:1,ac:'current-password',hint:'Esqueceu a senha? Peça uma nova ao suporte.'}],enter('login'),
@@ -779,12 +796,17 @@ function openSetup(){
 }
 function openAccount(){
   if(!user) return openLogin();
+  if(cloudOn){
+    openForm('Meu perfil',[],()=>{},{submit:'Fechar',note:`${user.name} · ${user.email}`,extra:'<button type="button" class="btn left" id="delAccount">Excluir conta</button>'});
+    $('cancel').hidden = true; $('delAccount').onclick = openDelete; return;
+  }
   openForm('Meu perfil',[{...NAME,value:user.name},{k:'password',label:'Senha atual',type:'password',ac:'current-password',hint:'Só é necessária para trocar a senha.'},{k:'newPassword',label:'Nova senha',type:'password',min:8,ac:'new-password',hint:'Deixe em branco para manter a atual.'}],
     async v=>{ useState(await api('PUT','account',v)); toast('Perfil salvo'); },{note:user.email});
 }
 document.querySelectorAll('[data-account]').forEach(b=>b.onclick=openAccount);
 $('navLogin').onclick = async () => {
   if(!user) return openLogin();
+  if(cloudOn) return cloud.A.signOut(cloud.auth).then(()=>toast('Você saiu da conta'),e=>toast(cloudError(e).message));
   try{ const s = await api('POST','logout'); history.replaceState(null,'','#aulas'); useState(s); toast('Você saiu da conta'); }catch(e){ toast(e.message); }
 };
 
@@ -866,17 +888,102 @@ document.querySelector('.tabs').onclick = e => {
 };
 
 /* ---------- Registro de estudos ---------- */
-// Fica no navegador de quem escreve: [{id, date:'AAAA-MM-DD', videos, phrases, notes}], com um item por linha.
+// [{id, date:'AAAA-MM-DD', videos, phrases, notes, created}], com um item por linha nos textos.
+// Sem login, fica no navegador de quem escreve. Com login, fica no Firestore.
 const LOG = 'curso.registro';
 const logClean = a => (Array.isArray(a)?a:[]).filter(x=>x && /^\d{4}-\d\d-\d\d$/.test(x.date) && !isNaN(new Date(x.date+'T12:00'))).map(x=>{
   const s = k => typeof x[k]==='string' ? x[k] : '';
-  return {id:s('id')||uid(),date:x.date,videos:s('videos'),phrases:s('phrases'),notes:s('notes')};
+  return {id:/^[\w-]{1,60}$/.test(x.id)?x.id:uid(),date:x.date,videos:s('videos'),phrases:s('phrases'),notes:s('notes'),created:Number.isSafeInteger(x.created)?x.created:0};
 });
-const logGet = () => logClean(store.get(LOG));
-function logSet(list){
-  if(!store.set(LOG,list)) throw Error('Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado.');
-  renderLog();
+const logLocal = () => logClean(store.get(LOG));
+const logGet = () => cloudOn && user ? cloudLog||[] : logLocal();
+function logSave(list){ if(!store.set(LOG,list)) throw Error('Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado.'); }
+async function logPut(items){
+  if(cloudOn && user) return cloudPut(user.uid,items);
+  const list = logLocal();
+  for(const x of items){ const i = list.findIndex(y=>y.id===x.id); if(i<0) list.push(x); else list[i] = x; }
+  logSave(list); renderLog();
 }
+async function logDel(id){
+  if(cloudOn && user) return sure(cloud.F.deleteDoc(cloud.F.doc(cloud.db,'users',user.uid,'entries',id)));
+  logSave(logLocal().filter(x=>x.id!==id)); renderLog();
+}
+
+/* Firebase */
+let cloud = null, cloudLog = null, authReady = !cloudOn, stops = [];
+function cloudError(e){
+  const c = String(e?.code||'');
+  return Error(c.includes('popup-closed')||c.includes('cancelled-popup') ? 'A janela do Google foi fechada antes de terminar.'
+    : c.includes('popup-blocked') ? 'O navegador bloqueou a janela do Google. Libere os pop-ups deste site e tente de novo.'
+    : c.includes('resource-exhausted') ? 'O banco chegou ao limite gratuito de hoje. Tente de novo amanhã.'
+    : c.includes('permission-denied') ? 'O banco recusou esta gravação. Entre de novo e tente outra vez.'
+    : c.includes('network')||c.includes('unavailable') ? 'Sem conexão com a internet.'
+    : c ? 'Algo deu errado. Tente de novo.' : e?.message||'Algo deu errado. Tente de novo.');
+}
+// O Firestore guarda a gravação e espera a internet voltar. Aqui a pessoa é avisada em vez de ficar esperando.
+function sure(p){
+  let t;
+  const late = new Promise((_,no)=>t = setTimeout(()=>no(Error('A conexão está lenta. Deixe a página aberta: a alteração será enviada quando a internet voltar.')),navigator.onLine?12000:1500));
+  return Promise.race([p.catch(e=>{ throw cloudError(e); }),late]).finally(()=>clearTimeout(t));
+}
+const chunks = (a,n=400) => Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,i*n+n));
+async function cloudPut(id,items){
+  const {F,db} = cloud;
+  for(const part of chunks(items)){
+    const b = F.writeBatch(db);
+    part.forEach(({id:key,...x})=>b.set(F.doc(db,'users',id,'entries',key),x));
+    await sure(b.commit());
+  }
+}
+// Leva para a conta o que foi escrito antes do login. Só apaga do navegador o que o banco confirmou.
+async function cloudMerge(id){
+  const {F,db} = cloud, mine = logLocal(), prog = store.get('curso.progresso'), lessons = Array.isArray(prog)?prog:[];
+  if(mine.length){
+    const have = new Set((await F.getDocs(F.collection(db,'users',id,'entries'))).docs.map(d=>d.id));
+    await cloudPut(id,mine.filter(x=>!have.has(x.id)));
+    const moved = new Set(mine.map(x=>x.id)); logSave(logLocal().filter(x=>!moved.has(x.id)));
+  }
+  if(lessons.length){
+    await sure(F.setDoc(F.doc(db,'users',id),{progress:F.arrayUnion(...lessons)},{merge:true}));
+    store.set('curso.progresso',[]);
+  }
+}
+function cloudUser(u){
+  stops.forEach(f=>f()); stops = []; cloudLog = null; authReady = true;
+  if(!u){
+    user = null; const p = store.get('curso.progresso'); done = new Set(Array.isArray(p)?p:[]);
+    render(); renderLog(); return;
+  }
+  user = {uid:u.uid,name:u.displayName||'Estudante',email:u.email||''}; done = new Set();
+  render(); renderLog();
+  const {F,db} = cloud, fail = e => { cloudLog ??= []; renderLog(); toast(cloudError(e).message); };
+  stops = [
+    F.onSnapshot(F.doc(db,'users',u.uid),s=>{ done = new Set(s.data()?.progress||[]); render(); },fail),
+    F.onSnapshot(F.collection(db,'users',u.uid,'entries'),s=>{ cloudLog = logClean(s.docs.map(d=>({...d.data(),id:d.id}))); renderLog(); },fail)
+  ];
+  cloudMerge(u.uid).catch(e=>toast('O que estava neste navegador ainda não foi para a conta. '+cloudError(e).message));
+}
+async function startCloud(){
+  try{
+    const [app,A,F] = await Promise.all(['app','auth','firestore'].map(n=>import(`${CLOUD_SDK}firebase-${n}.js`)));
+    const a = app.initializeApp(CLOUD);
+    cloud = {A,F,auth:A.getAuth(a),db:F.getFirestore(a)}; cloud.auth.languageCode = 'pt-BR';
+    A.onAuthStateChanged(cloud.auth,cloudUser);
+  }catch(e){ console.error(e); authReady = true; renderLog(); }
+}
+function openDelete(){
+  openForm('Excluir conta',[],async()=>{
+    const {A,F,db,auth} = cloud, me = auth.currentUser, id = me.uid;
+    try{
+      await A.reauthenticateWithPopup(me,new A.GoogleAuthProvider()); // o Google pede para confirmar antes de excluir
+      const docs = (await F.getDocs(F.collection(db,'users',id,'entries'))).docs;
+      for(const part of chunks(docs)){ const b = F.writeBatch(db); part.forEach(d=>b.delete(d.ref)); await sure(b.commit()); }
+      await sure(F.deleteDoc(F.doc(db,'users',id)));
+      await A.deleteUser(me); toast('Conta excluída');
+    }catch(e){ throw cloudError(e); }
+  },{submit:'Excluir conta',note:'Seu progresso e todos os seus registros serão apagados. Não dá para desfazer. O Google vai pedir para você confirmar sua conta.'});
+}
+
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const lines = s => s.split('\n').map(x=>x.trim()).filter(Boolean);
 const cut = (s,k) => k<0 ? [s,''] : [s.slice(0,k).trim(),s.slice(k+1).trim()];
@@ -887,12 +994,15 @@ function videoLine(s){
 }
 function phraseLine(s){ const [en,pt] = cut(s,s.indexOf('|')); return `<li><b lang="en">${esc(en)}</b>${esc(pt)}</li>`; }
 function renderLog(){
-  const list = logGet().map((x,i)=>[x,i]).sort(([a,i],[b,j])=>b.date.localeCompare(a.date)||j-i).map(([x])=>x);
+  const on = cloudOn && !!user, wait = !authReady || on && !cloudLog;
+  $('logWhere').textContent = on?'Seu registro fica salvo na sua conta.':'Seu registro fica salvo só neste navegador.'+(cloudOn?' Entre para usar em outros aparelhos.':'');
+  $('logLogin').hidden = !cloudOn || on || wait;
+  const list = logGet().map((x,i)=>[x,i]).sort(([a,i],[b,j])=>b.date.localeCompare(a.date)||b.created-a.created||j-i).map(([x])=>x);
   const part = (title,s,fn) => lines(s).length ? `<h3>${title}</h3><ul>${lines(s).map(fn).join('')}</ul>` : '';
   $('logList').innerHTML = list.map(x=>{
     const day = new Date(x.date+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     return `<article class="entry"><header><h2>${day}</h2><span class="tools"><button data-log="edit" data-id="${esc(x.id)}" title="Editar" aria-label="Editar: ${day}">${icon('pencil')}</button><button class="del" data-log="del" data-id="${esc(x.id)}" title="Excluir" aria-label="Excluir: ${day}">${icon('trash')}</button></span></header>${part('Vídeos que vi',x.videos,videoLine)}${part('Frases que aprendi',x.phrases,phraseLine)}${x.notes?`<h3>Anotações</h3><p>${esc(x.notes)}</p>`:''}</article>`;
-  }).join('') || '<p class="empty">Nenhum registro ainda. Clique em "Novo registro" para anotar o estudo de hoje.</p>';
+  }).join('') || (wait?'<p class="empty">Carregando seus registros…</p>':'') || '<p class="empty">Nenhum registro ainda. Clique em "Novo registro" para anotar o estudo de hoje.</p>';
   $('logExport').disabled = !list.length;
 }
 function logForm(x){
@@ -901,20 +1011,24 @@ function logForm(x){
     {k:'videos',label:'Vídeos que vi',type:'area',value:x?.videos,hint:'Um por linha: nome | link'},
     {k:'phrases',label:'Frases que aprendi',type:'area',value:x?.phrases,hint:'Uma por linha: frase | tradução'},
     {k:'notes',label:'Anotações',type:'area',value:x?.notes}
-  ],v=>{
+  ],async v=>{
+    if([v.videos,v.phrases,v.notes].some(s=>s.length>20000)) throw Error('Este registro é grande demais. Divida em dois.');
     if(!v.videos && !v.phrases && !v.notes) throw Error('Escreva pelo menos um vídeo, uma frase ou uma anotação.');
-    const list = logGet(), i = x ? list.findIndex(y=>y.id===x.id) : -1;
-    if(i<0) list.push({id:x?.id||uid(),...v}); else list[i] = {...list[i],...v};
-    logSet(list); toast('Registro salvo');
+    await logPut([{id:x?.id||uid(),created:x?.created??Date.now(),...v}]); toast('Registro salvo');
   });
 }
 $('logNew').onclick = () => logForm();
-$('logList').onclick = e => {
+$('logLogin').onclick = () => openLogin();
+$('logList').onclick = async e => {
   const b = e.target.closest('[data-log]'); if(!b) return;
-  const list = logGet(), i = list.findIndex(x=>x.id===b.dataset.id), x = list[i]; if(!x) return renderLog();
+  const x = logGet().find(x=>x.id===b.dataset.id); if(!x) return renderLog();
   if(b.dataset.log==='edit') return logForm(x);
-  try{ logSet(list.filter(y=>y!==x)); }catch(err){ return toast(err.message); }
-  toast('Registro excluído',()=>{ try{ const now = logGet(); now.splice(i,0,x); logSet(now); toast('Registro recuperado'); }catch(err){ toast(err.message); } });
+  const owner = user?.uid;
+  try{ await logDel(x.id); }catch(err){ return toast(err.message); }
+  toast('Registro excluído',async()=>{
+    if(user?.uid!==owner) return toast('Entre na mesma conta para recuperar este registro.');
+    try{ await logPut([x]); toast('Registro recuperado'); }catch(err){ toast(err.message); }
+  });
 };
 $('logExport').onclick = () => {
   const a = document.createElement('a');
@@ -927,8 +1041,8 @@ $('logFile').onchange = async e => {
   let add; try{ add = logClean(JSON.parse(await f.text())); }catch{ add = []; }
   if(!add.length) return toast('Este arquivo não é um backup do registro de estudos.');
   // Junta com o que já existe: só entram os registros que ainda não estão aqui.
-  const list = logGet(), ids = new Set(list.map(x=>x.id)), fresh = add.filter(x=>!ids.has(x.id));
-  try{ logSet([...list,...fresh]); toast(fresh.length?count(fresh.length,'registro importado','registros importados'):'Todos esses registros já estavam aqui'); }catch(err){ toast(err.message); }
+  const ids = new Set(logGet().map(x=>x.id)), fresh = add.filter(x=>!ids.has(x.id));
+  try{ if(fresh.length) await logPut(fresh); toast(fresh.length?count(fresh.length,'registro importado','registros importados'):'Todos esses registros já estavam aqui'); }catch(err){ toast(err.message); }
 };
 
 function route(){
@@ -947,7 +1061,7 @@ matchMedia('(max-width:760px)').onchange = e => collapse(e.matches);
 addEventListener('storage',e=>{ if(e.key===LOG) renderLog(); });
 addEventListener('storage',e=>{ if(LOCAL && !STATIC && e.key==='curso.dados' && !$('dlg').open){ data = loadData(); render(); renderAdmin(); } });
 if(STATIC){
-  document.querySelectorAll('[data-account],#navLogin').forEach(e=>e.hidden=true);
+  if(cloudOn) startCloud(); else document.querySelectorAll('[data-account],#navLogin').forEach(e=>e.hidden=true);
   fetch('curso.json',{cache:'no-cache'}).then(r=>r.ok?r.json():INITIAL).then(d=>data=normalize(d||INITIAL)).catch(()=>toast('Não foi possível carregar as aulas. Recarregue a página.')).finally(()=>{ render(); route(); });
 }
 else if(LOCAL){ render(); route(); }
