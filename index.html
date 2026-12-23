@@ -256,6 +256,16 @@ dialog h2{font-size:18px;margin-bottom:18px}
 .entry li a{color:var(--accent-dark);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .entry li b{display:block;color:var(--ink);font-weight:600}
 .entry p{font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.phr-text{font-size:17px;font-weight:600;line-height:1.5;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
+.phr{display:flex;gap:12px;align-items:flex-start}
+.phr>div:first-child{flex:1;min-width:0}
+.phr .on{color:var(--accent-dark)}
+.phr .on .i{fill:currentColor}
+.phr-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:8px;font-size:13px;color:var(--muted)}
+.phr-meta button{padding:4px 0;color:var(--accent-dark);font-weight:600}
+.phr-search{flex:1 1 220px;min-width:0;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:14px}
+.phr-pick{border:1px solid var(--accent);border-radius:14px;padding:20px;margin-bottom:24px}
+.phr-pick .bar-row{margin:16px 0 0}
 .log-backup{border-top:1px solid var(--line);padding-top:20px}
 @media(max-width:760px){
   .two{grid-template-columns:1fr}
@@ -279,6 +289,9 @@ dialog h2{font-size:18px;margin-bottom:18px}
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11H3zM9 21v-8h6v8"/></symbol>
   <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
   <symbol id="playlist" viewBox="0 0 24 24"><path d="M2 5h13M2 12h11M2 19h9M20 16V5l2 1"/><circle cx="17.500" cy="17" r="2.500"/></symbol>
+  <symbol id="quote" viewBox="0 0 24 24"><path d="M3 4h18v13H11l-5 4v-4H3zM8 9h8M8 13h5"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></symbol>
   <symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M12 8h4M12 12h4"/></symbol>
   <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.700L21 8M21 3v5h-5"/></symbol>
   <symbol id="palette" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c2 0 2.500-1.500 1.700-2.800C12.500 17 14 15 16 15h2.500a3.500 3.500 0 0 0 3.500-3.500C22 6 17.500 2 12 2z"/><path d="M7 12h.01M9 7.500h.01M14 6.500h.01M17.500 10h.01" stroke-width="2.600"/></symbol>
@@ -327,6 +340,7 @@ dialog h2{font-size:18px;margin-bottom:18px}
       <button class="nav-item" data-account><svg class="i"><use href="#user"/></svg>Meu Perfil</button>
       <a class="nav-item" href="#"><svg class="i"><use href="#playlist"/></svg>Playlist</a>
       <a class="nav-item" id="navRegistro" href="#registro"><svg class="i"><use href="#book"/></svg>Registro de estudos</a>
+      <a class="nav-item" id="navFrases" href="#frases"><svg class="i"><use href="#quote"/></svg>Frases</a>
       <a class="nav-item" href="https://ankiweb.net/decks" target="_blank" rel="noopener" title="Abrir o AnkiWeb em outra aba"><svg class="i"><use href="#refresh"/></svg>SRS (AnkiWeb)</a>
       <button class="nav-item" id="visual"><svg class="i"><use href="#palette"/></svg>Visual</button>
       <a class="nav-item" id="support" href="#"><svg class="i"><use href="#help"/></svg>Suporte</a>
@@ -402,10 +416,27 @@ dialog h2{font-size:18px;margin-bottom:18px}
           <h1>Registro de estudos</h1>
           <button class="icon-btn" data-theme-btn><svg class="i"><use href="#moon"/></svg></button>
         </div>
-        <p class="log-intro">Anote os vídeos que viu e as frases que aprendeu em cada dia. <span id="logWhere"></span></p>
-        <div class="bar-row"><button class="btn main-btn" id="logNew">Novo registro</button><a class="btn" href="https://ankiweb.net/decks" target="_blank" rel="noopener">Revisar no AnkiWeb</a><a class="btn" href="https://donisgtr.github.io/frases/" target="_blank" rel="noopener">Adicionar frases</a><button class="btn" id="logLogin" hidden>Entrar com Google</button></div>
+        <div class="tabs" id="logTabs" hidden><button data-logtab="owner"></button><button data-logtab="mine">Meu registro</button></div>
+        <p class="log-intro" id="logWhere"></p>
+        <div class="bar-row" id="logBar"><button class="btn main-btn" id="logNew">Novo registro</button><a class="btn" href="https://ankiweb.net/decks" target="_blank" rel="noopener">Revisar no AnkiWeb</a><a class="btn" href="https://donisgtr.github.io/frases/" target="_blank" rel="noopener">Adicionar frases</a><button class="btn" id="logLogin" hidden>Entrar com Google</button></div>
         <div id="logList"></div>
-        <div class="bar-row log-backup"><button class="btn" id="logExport">Baixar backup</button><button class="btn" id="logImport">Importar backup</button><input type="file" id="logFile" accept=".json,application/json" hidden></div>
+        <div class="bar-row log-backup" id="logBackup"><button class="btn" id="logExport">Baixar backup</button><button class="btn" id="logImport">Importar backup</button><input type="file" id="logFile" accept=".json,application/json" hidden></div>
+      </div>
+    </section>
+
+    <section class="admin" id="phrView" hidden>
+      <div class="admin-in log">
+        <div class="admin-top">
+          <button class="icon-btn" data-toggle aria-label="Mostrar ou ocultar menu" aria-controls="sidebar" aria-expanded="true"><svg class="i"><use href="#panel"/></svg></button>
+          <h1>Frases</h1>
+          <button class="icon-btn" data-theme-btn><svg class="i"><use href="#moon"/></svg></button>
+        </div>
+        <p class="log-intro" id="phrWhere"></p>
+        <div class="bar-row"><button class="btn main-btn" id="phrNew">Nova frase</button><button class="btn" id="phrRandom">Sortear uma frase</button><button class="btn" id="phrLogin" hidden>Entrar com Google</button></div>
+        <div class="bar-row" id="phrFilters"><input class="phr-search" id="phrSearch" type="search" placeholder="Buscar frase, autor ou #tag" aria-label="Buscar frase, autor ou #tag"><button class="chip" id="phrFav" aria-pressed="false"><svg class="i"><use href="#star"/></svg>Favoritas</button><span class="bar-row" id="phrTags" style="margin:0"></span></div>
+        <div id="phrPick" aria-live="polite"></div>
+        <div id="phrList"></div>
+        <div class="bar-row log-backup"><button class="btn" data-phrexp="txt">Baixar texto</button><button class="btn" data-phrexp="csv">Baixar planilha</button><button class="btn" data-phrexp="json">Baixar backup</button><button class="btn" id="phrImport">Importar backup</button><input type="file" id="phrFile" accept=".json,application/json" hidden></div>
       </div>
     </section>
 
@@ -480,6 +511,8 @@ const STATIC = document.documentElement.dataset.modo==='estatico'; // versão p�
 // Login e banco do Firebase na versão pública. Com a configuração vazia, tudo fica só no navegador.
 // Estes dados são públicos por natureza: quem protege o banco são as regras em firebase/firestore.rules.
 const CLOUD = {apiKey:'AIzaSyCr_RCHseQndPopJg_UwxPVvuede4mcmng',authDomain:'registro-progresso-ingles.firebaseapp.com',projectId:'registro-progresso-ingles',appId:'1:610352549089:web:8c19b5331c3ed7dc83bba0'};
+// Conta cujo registro de estudos aparece para todos, só para leitura. Precisa ser a mesma das regras do banco.
+const OWNER = {uid:'',name:'Donis'};
 const CLOUD_SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const cloudOn = STATIC && !!CLOUD.projectId;
 const LOCAL = STATIC || !location.protocol.startsWith('http');
@@ -778,7 +811,7 @@ function openLogin(note=''){
     return openForm('Entrar',[],async()=>{
       try{ const {user:u} = await cloud.A.signInWithPopup(cloud.auth,new cloud.A.GoogleAuthProvider()); toast(`Olá, ${u.displayName||'estudante'}!`); }
       catch(e){ throw cloudError(e); }
-    },{submit:'Entrar com Google',note:'Seu progresso e seu registro de estudos ficam na sua conta, em qualquer aparelho. O que já está salvo neste navegador vai junto.'});
+    },{submit:'Entrar com Google',note:'Seu progresso, seu registro de estudos e suas frases ficam na sua conta, em qualquer aparelho. O que já está salvo neste navegador vai junto.'});
   }
   if(LOCAL) return toast('O login funciona quando a página é aberta pelo servidor.');
   if(needsSetup) return openSetup();
@@ -883,7 +916,7 @@ $('adminBody').onchange = async e => {
     catch{ toast('Este arquivo não é um backup válido do curso.'); }
   }
 };
-document.querySelector('.tabs').onclick = e => {
+document.querySelector('#adminView .tabs').onclick = e => {
   const b = e.target.closest('[data-tab]'); if(b){ aTab = b.dataset.tab; users = null; renderAdmin(); }
 };
 
@@ -927,11 +960,11 @@ function sure(p){
   return Promise.race([p.catch(e=>{ throw cloudError(e); }),late]).finally(()=>clearTimeout(t));
 }
 const chunks = (a,n=400) => Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,i*n+n));
-async function cloudPut(id,items){
+async function cloudPut(id,items,col='entries'){
   const {F,db} = cloud;
   for(const part of chunks(items)){
     const b = F.writeBatch(db);
-    part.forEach(({id:key,...x})=>b.set(F.doc(db,'users',id,'entries',key),x));
+    part.forEach(({id:key,...x})=>b.set(F.doc(db,'users',id,col,key),x));
     await sure(b.commit());
   }
 }
@@ -948,18 +981,32 @@ async function cloudMerge(id){
     store.set('curso.progresso',[]);
   }
 }
+async function phrMerge(id){
+  const {F,db} = cloud, mine = phrLocal(); if(!mine.length) return;
+  const have = new Set((await F.getDocs(F.collection(db,'users',id,'phrases'))).docs.map(d=>d.id));
+  await cloudPut(id,mine.filter(x=>!have.has(x.id)),'phrases');
+  const moved = new Set(mine.map(x=>x.id)); phrSave(phrLocal().filter(x=>!moved.has(x.id)));
+}
 function cloudUser(u){
-  stops.forEach(f=>f()); stops = []; cloudLog = null; authReady = true;
+  stops.forEach(f=>f()); stops = []; cloudPhr = null; phrOff = false; phrPick = null; cloudLog = null; authReady = true; logTab = null; ownerLog = null; ownerAsked = false; ownerFail = false;
   if(!u){
     user = null; const p = store.get('curso.progresso'); done = new Set(Array.isArray(p)?p:[]);
-    render(); renderLog(); return;
+    render(); renderLog(); renderPhr(); return;
   }
   user = {uid:u.uid,name:u.displayName||'Estudante',email:u.email||''}; done = new Set();
-  render(); renderLog();
+  render(); renderLog(); renderPhr();
   const {F,db} = cloud, fail = e => { cloudLog ??= []; renderLog(); toast(cloudError(e).message); };
   stops = [
     F.onSnapshot(F.doc(db,'users',u.uid),s=>{ done = new Set(s.data()?.progress||[]); render(); },fail),
-    F.onSnapshot(F.collection(db,'users',u.uid,'entries'),s=>{ cloudLog = logClean(s.docs.map(d=>({...d.data(),id:d.id}))); renderLog(); },fail)
+    F.onSnapshot(F.collection(db,'users',u.uid,'entries'),s=>{ cloudLog = logClean(s.docs.map(d=>({...d.data(),id:d.id}))); renderLog(); },fail),
+    F.onSnapshot(F.collection(db,'users',u.uid,'phrases'),s=>{
+      const first = !cloudPhr; cloudPhr = phrClean(s.docs.map(d=>({...d.data(),id:d.id}))); renderPhr();
+      if(first) phrMerge(u.uid).catch(e=>toast('As frases deste navegador ainda não foram para a conta. '+cloudError(e).message));
+    },e=>{
+      // Sem permissão: as regras do banco ainda não incluem as frases. Elas continuam neste navegador e sobem depois.
+      if(String(e?.code).includes('permission-denied')) phrOff = true; else { cloudPhr ??= []; toast(cloudError(e).message); }
+      renderPhr();
+    })
   ];
   cloudMerge(u.uid).catch(e=>toast('O que estava neste navegador ainda não foi para a conta. '+cloudError(e).message));
 }
@@ -969,7 +1016,7 @@ async function startCloud(){
     const a = app.initializeApp(CLOUD);
     cloud = {A,F,auth:A.getAuth(a),db:F.getFirestore(a)}; cloud.auth.languageCode = 'pt-BR';
     A.onAuthStateChanged(cloud.auth,cloudUser);
-  }catch(e){ console.error(e); authReady = true; renderLog(); }
+  }catch(e){ console.error(e); authReady = true; renderLog(); renderPhr(); }
 }
 function openDelete(){
   openForm('Excluir conta',[],async()=>{
@@ -977,11 +1024,12 @@ function openDelete(){
     try{
       await A.reauthenticateWithPopup(me,new A.GoogleAuthProvider()); // o Google pede para confirmar antes de excluir
       const docs = (await F.getDocs(F.collection(db,'users',id,'entries'))).docs;
+      if(!phrOff) docs.push(...(await F.getDocs(F.collection(db,'users',id,'phrases'))).docs);
       for(const part of chunks(docs)){ const b = F.writeBatch(db); part.forEach(d=>b.delete(d.ref)); await sure(b.commit()); }
       await sure(F.deleteDoc(F.doc(db,'users',id)));
       await A.deleteUser(me); toast('Conta excluída');
     }catch(e){ throw cloudError(e); }
-  },{submit:'Excluir conta',note:'Seu progresso e todos os seus registros serão apagados. Não dá para desfazer. O Google vai pedir para você confirmar sua conta.'});
+  },{submit:'Excluir conta',note:'Seu progresso, seus registros e suas frases serão apagados. Não dá para desfazer. O Google vai pedir para você confirmar sua conta.'});
 }
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
@@ -993,16 +1041,37 @@ function videoLine(s){
   return safeUrl(url) && url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name||url)}</a></li>` : `<li>${esc(s)}</li>`;
 }
 function phraseLine(s){ const [en,pt] = cut(s,s.indexOf('|')); return `<li><b lang="en">${esc(en)}</b>${esc(pt)}</li>`; }
-function renderLog(){
-  const on = cloudOn && !!user, wait = !authReady || on && !cloudLog;
-  $('logWhere').textContent = on?'Seu registro fica salvo na sua conta.':'Seu registro fica salvo só neste navegador.'+(cloudOn?' Entre para usar em outros aparelhos.':'');
-  $('logLogin').hidden = !cloudOn || on || wait;
-  const list = logGet().map((x,i)=>[x,i]).sort(([a,i],[b,j])=>b.date.localeCompare(a.date)||b.created-a.created||j-i).map(([x])=>x);
+// Registro público do dono do site: quem visita vê os 100 dias mais recentes.
+let logTab = null, ownerLog = null, ownerAsked = false, ownerFail = false;
+const isOwner = () => !!OWNER.uid && user?.uid===OWNER.uid;
+async function loadOwner(){
+  if(ownerAsked || !cloud) return;
+  ownerAsked = true; ownerFail = false;
+  const {F,db} = cloud;
+  try{ ownerLog = logClean((await sure(F.getDocs(F.query(F.collection(db,'users',OWNER.uid,'entries'),F.orderBy('date','desc'),F.limit(100))))).docs.map(d=>({...d.data(),id:d.id}))); }
+  catch(e){ console.error(e); ownerFail = true; ownerAsked = false; }
+  renderLog(!ownerFail);
+}
+document.querySelector('#logTabs').onclick = e => { const b = e.target.closest('[data-logtab]'); if(b){ logTab = b.dataset.logtab; renderLog(); } };
+function renderLog(ask=true){
+  const on = cloudOn && !!user, both = cloudOn && !!OWNER.uid && !isOwner();
+  // Começa no registro público, a não ser que a pessoa já tenha o dela.
+  const tab = !both ? 'mine' : logTab || (on || logLocal().length ? 'mine' : 'owner'), pub = tab==='owner';
+  const wait = pub ? !ownerLog && !ownerFail && (!authReady || !!cloud) : !authReady || on && !cloudLog;
+  $('logTabs').hidden = !both || !authReady;
+  document.querySelectorAll('[data-logtab]').forEach(b=>{ b.setAttribute('aria-selected',b.dataset.logtab===tab); if(b.dataset.logtab==='owner') b.textContent = 'Registro do '+OWNER.name; });
+  $('logWhere').textContent = pub ? `Os vídeos que ${OWNER.name} viu e as frases que aprendeu em cada dia.`
+    : 'Anote os vídeos que viu e as frases que aprendeu em cada dia. '+(isOwner()?'Seu registro é público: qualquer pessoa que abrir o site pode ler.'
+    : on?'Seu registro fica salvo na sua conta, e só você vê.':'Seu registro fica salvo só neste navegador.'+(cloudOn?' Entre para usar em outros aparelhos.':''));
+  $('logNew').hidden = $('logBackup').hidden = pub;
+  $('logLogin').hidden = !cloudOn || on || !authReady;
+  if(pub && ask && !$('logView').hidden) loadOwner();
+  const list = (pub ? ownerLog||[] : logGet()).map((x,i)=>[x,i]).sort(([a,i],[b,j])=>b.date.localeCompare(a.date)||b.created-a.created||j-i).map(([x])=>x);
   const part = (title,s,fn) => lines(s).length ? `<h3>${title}</h3><ul>${lines(s).map(fn).join('')}</ul>` : '';
   $('logList').innerHTML = list.map(x=>{
     const day = new Date(x.date+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    return `<article class="entry"><header><h2>${day}</h2><span class="tools"><button data-log="edit" data-id="${esc(x.id)}" title="Editar" aria-label="Editar: ${day}">${icon('pencil')}</button><button class="del" data-log="del" data-id="${esc(x.id)}" title="Excluir" aria-label="Excluir: ${day}">${icon('trash')}</button></span></header>${part('Vídeos que vi',x.videos,videoLine)}${part('Frases que aprendi',x.phrases,phraseLine)}${x.notes?`<h3>Anotações</h3><p>${esc(x.notes)}</p>`:''}</article>`;
-  }).join('') || (wait?'<p class="empty">Carregando seus registros…</p>':'') || '<p class="empty">Nenhum registro ainda. Clique em "Novo registro" para anotar o estudo de hoje.</p>';
+    return `<article class="entry"><header><h2>${day}</h2>${pub?'':`<span class="tools"><button data-log="edit" data-id="${esc(x.id)}" title="Editar" aria-label="Editar: ${day}">${icon('pencil')}</button><button class="del" data-log="del" data-id="${esc(x.id)}" title="Excluir" aria-label="Excluir: ${day}">${icon('trash')}</button></span>`}</header>${part(pub?'Vídeos':'Vídeos que vi',x.videos,videoLine)}${part(pub?'Frases':'Frases que aprendi',x.phrases,phraseLine)}${x.notes?`<h3>Anotações</h3><p>${esc(x.notes)}</p>`:''}</article>`;
+  }).join('') || (wait?'<p class="empty">Carregando registros…</p>':'') || (pub?`<p class="empty">${ownerFail||!cloud?'Não foi possível carregar este registro. Recarregue a página.':OWNER.name+' ainda não publicou nenhum registro.'}</p>`:'') || '<p class="empty">Nenhum registro ainda. Clique em "Novo registro" para anotar o estudo de hoje.</p>';
   $('logExport').disabled = !list.length;
 }
 function logForm(x){
@@ -1045,20 +1114,135 @@ $('logFile').onchange = async e => {
   try{ if(fresh.length) await logPut(fresh); toast(fresh.length?count(fresh.length,'registro importado','registros importados'):'Todos esses registros já estavam aqui'); }catch(err){ toast(err.message); }
 };
 
+/* Frases: adaptado de github.com/donisgtr/frases-whatsapp */
+const PHR = 'curso.frases';
+const tagList = s => [...new Set((Array.isArray(s)?s.join(' '):String(s||'')).toLowerCase().split(/[\s,;]+/).map(t=>t.replace(/^#+/,'').slice(0,40)).filter(Boolean))].slice(0,20);
+const phrClean = a => (Array.isArray(a)?a:[]).filter(x=>x && typeof x.text==='string' && x.text.trim()).map(x=>{
+  const s = (k,n) => typeof x[k]==='string' ? x[k].slice(0,n) : '';
+  const at = Number.isSafeInteger(x.created) ? x.created : Date.parse(x.createdAt)||0;
+  return {id:/^[\w-]{1,60}$/.test(x.id)&&typeof x.id==='string'?x.id:uid(),text:s('text',5000).trim(),translation:s('translation',5000),author:s('author',200),tags:tagList(x.tags).join(' '),favorite:!!(x.favorite??x.isFavorite),created:at};
+});
+let cloudPhr = null, phrOff = false, phrQuery = '', phrTag = '', phrFav = false, phrPick = null;
+const phrOn = () => cloudOn && !!user && !phrOff;
+const phrLocal = () => phrClean(store.get(PHR));
+const phrGet = () => phrOn() ? cloudPhr||[] : phrLocal();
+function phrSave(list){ if(!store.set(PHR,list)) throw Error('Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado.'); }
+async function phrPut(items){
+  if(phrOn()) return cloudPut(user.uid,items,'phrases');
+  const list = phrLocal();
+  for(const x of items){ const i = list.findIndex(y=>y.id===x.id); if(i<0) list.push(x); else list[i] = x; }
+  phrSave(list); renderPhr();
+}
+async function phrDel(id){
+  if(phrOn()) return sure(cloud.F.deleteDoc(cloud.F.doc(cloud.db,'users',user.uid,'phrases',id)));
+  phrSave(phrLocal().filter(x=>x.id!==id)); renderPhr();
+}
+// Entende "frase — Autor #tag1 #tag2". O autor precisa começar com maiúscula, para não confundir com um travessão no meio da frase.
+function phrParse(v){
+  const tags = tagList(v.tags); let author = v.author;
+  let text = v.text.replace(/(^|\s)#([\p{L}\p{N}_-]{1,40})/gu,(m,p,t)=>{ tags.push(t.toLowerCase()); return p==='\n'?'\n':''; }).trim();
+  const m = !author && text.match(/^([^]{4,}?)\s*(?:—|–|--)\s*(\p{Lu}[^\n—–]{1,59})$/u);
+  if(m){ text = m[1].trim(); author = m[2].trim(); }
+  if(/^"[^"]+"$|^“[^“”]+”$/.test(text)) text = text.slice(1,-1).trim();
+  return {text:text||v.text.trim(),translation:v.translation,author,tags:tagList(tags).join(' ')};
+}
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const phrShown = () => phrGet().filter(x=>{
+  const q = plain(phrQuery.trim()), tags = tagList(x.tags);
+  return (!phrFav || x.favorite) && (!phrTag || tags.includes(phrTag)) && (!q || plain([x.text,x.translation,x.author,...tags.map(t=>'#'+t)].join(' ')).includes(q));
+}).sort((a,b)=>b.created-a.created);
+const phrBody = x => `<p class="phr-text">${esc(x.text)}</p>${x.translation?`<p>${esc(x.translation)}</p>`:''}${x.author||x.tags?`<div class="phr-meta">${x.author?`<span>${esc(x.author)}</span>`:''}${tagList(x.tags).map(t=>`<button data-phrtag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}`;
+function renderPhr(){
+  const all = phrGet(), wait = !authReady || phrOn() && !cloudPhr, tags = {};
+  all.forEach(x=>tagList(x.tags).forEach(t=>tags[t]=(tags[t]||0)+1));
+  if(phrTag && !tags[phrTag] && !wait) phrTag = '';
+  const list = phrShown();
+  $('phrWhere').textContent = 'Guarde aqui as frases que quer lembrar. '+(phrOn()?'Elas ficam salvas na sua conta, e só você vê.':'Elas ficam salvas só neste navegador.'+(cloudOn&&!user?' Entre para usar em outros aparelhos.':''));
+  $('phrLogin').hidden = !cloudOn || !!user || !authReady;
+  $('phrFilters').hidden = !all.length; $('phrRandom').disabled = !list.length;
+  document.querySelectorAll('[data-phrexp]').forEach(b=>b.disabled = !list.length);
+  $('phrFav').setAttribute('aria-pressed',phrFav);
+  $('phrTags').innerHTML = Object.entries(tags).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,30).map(([t,n])=>`<button class="chip" data-phrtag="${esc(t)}" aria-pressed="${t===phrTag}">#${esc(t)} ${n}</button>`).join('');
+  const pick = phrPick && all.find(x=>x.id===phrPick);
+  $('phrPick').innerHTML = pick ? `<div class="phr-pick">${phrBody(pick)}<div class="bar-row"><button class="btn main-btn" data-phr="again">Sortear outra</button><button class="btn" data-phr="copy" data-id="${esc(pick.id)}">Copiar</button><button class="btn" data-phr="close">Fechar</button></div></div>` : '';
+  $('phrList').innerHTML = list.map(x=>`<article class="entry phr"><div>${phrBody(x)}</div><span class="tools"><button data-phr="fav" data-id="${esc(x.id)}" class="${x.favorite?'on':''}" aria-pressed="${x.favorite}" title="Favorita" aria-label="Favorita">${icon('star')}</button><button data-phr="copy" data-id="${esc(x.id)}" title="Copiar" aria-label="Copiar">${icon('copy')}</button><button data-phr="edit" data-id="${esc(x.id)}" title="Editar" aria-label="Editar">${icon('pencil')}</button><button class="del" data-phr="del" data-id="${esc(x.id)}" title="Excluir" aria-label="Excluir">${icon('trash')}</button></span></article>`).join('')
+    || `<p class="empty">${wait?'Carregando frases…':all.length?'Nenhuma frase encontrada com esse filtro.':'Nenhuma frase ainda. Clique em "Nova frase" para guardar a primeira.'}</p>`;
+}
+function phrForm(x){
+  openForm(x?'Editar frase':'Nova frase',[
+    {k:'text',label:'Frase',type:'area',value:x?.text,req:1,hint:x?'':'Pode escrever tudo junto: frase — Autor #tag'},
+    {k:'translation',label:'Tradução (opcional)',value:x?.translation},
+    {k:'author',label:'Autor (opcional)',value:x?.author},
+    {k:'tags',label:'Tags (opcional)',value:x?.tags,hint:'Separadas por espaço: trabalho viagem'}
+  ],async v=>{
+    if(!v.text.trim()) throw Error('Escreva a frase.');
+    if(v.text.length>5000 || v.translation.length>5000 || v.author.length>200) throw Error('O texto é grande demais.');
+    const f = x ? {...v,tags:tagList(v.tags).join(' ')} : phrParse(v);
+    await phrPut([{id:x?.id||uid(),favorite:x?.favorite||false,created:x?.created??Date.now(),...f}]); toast('Frase salva');
+  });
+}
+function phrDraw(){
+  const l = phrShown(), rest = l.filter(x=>x.id!==phrPick), from = rest.length?rest:l;
+  phrPick = from.length ? from[Math.floor(Math.random()*from.length)].id : null; renderPhr();
+}
+$('phrNew').onclick = () => phrForm();
+$('phrLogin').onclick = () => openLogin();
+$('phrRandom').onclick = () => { phrDraw(); $('phrPick').scrollIntoView({block:'nearest'}); };
+$('phrSearch').oninput = e => { phrQuery = e.target.value; renderPhr(); };
+$('phrFav').onclick = () => { phrFav = !phrFav; renderPhr(); };
+$('phrView').addEventListener('click',async e=>{
+  const t = e.target.closest('[data-phrtag]'); if(t){ phrTag = phrTag===t.dataset.phrtag?'':t.dataset.phrtag; return renderPhr(); }
+  const b = e.target.closest('[data-phr]'); if(!b) return;
+  const act = b.dataset.phr;
+  if(act==='again') return phrDraw();
+  if(act==='close'){ phrPick = null; return renderPhr(); }
+  const x = phrGet().find(x=>x.id===b.dataset.id); if(!x) return renderPhr();
+  if(act==='edit') return phrForm(x);
+  try{
+    if(act==='copy'){ try{ await navigator.clipboard.writeText(x.text+(x.author?' — '+x.author:'')); }catch{ throw Error('O navegador não deixou copiar.'); } return toast('Frase copiada'); }
+    if(act==='fav') return await phrPut([{...x,favorite:!x.favorite}]);
+    const owner = user?.uid; await phrDel(x.id);
+    toast('Frase excluída',async()=>{
+      if(user?.uid!==owner) return toast('Entre na mesma conta para recuperar esta frase.');
+      try{ await phrPut([x]); toast('Frase recuperada'); }catch(err){ toast(err.message); }
+    });
+  }catch(err){ toast(err.message); }
+});
+document.querySelectorAll('[data-phrexp]').forEach(b=>b.onclick = () => {
+  const l = phrShown(), k = b.dataset.phrexp, hash = x => tagList(x.tags).map(t=>'#'+t).join(' ');
+  // Um texto que começa com = + - @ viraria fórmula na planilha; o apóstrofo evita isso.
+  const cell = s => `"${String(s).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')}"`;
+  const [type,body] = k==='json' ? ['application/json',JSON.stringify(l,null,2)]
+    : k==='csv' ? ['text/csv','\uFEFF'+[['Frase','Tradução','Autor','Tags','Favorita'],...l.map(x=>[x.text,x.translation,x.author,hash(x),x.favorite?'Sim':'Não'])].map(r=>r.map(cell).join(';')).join('\r\n')]
+    : ['text/plain',l.map(x=>[x.text+(x.author?' — '+x.author:''),x.translation,hash(x)].filter(Boolean).join('\n')).join('\n\n')];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body],{type:type+';charset=utf-8'}));
+  a.download = `frases-${today()}.${k}`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$('phrImport').onclick = () => $('phrFile').click();
+$('phrFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  let add; try{ add = phrClean(JSON.parse(await f.text())); }catch{ add = []; }
+  if(!add.length) return toast('Este arquivo não é um backup de frases.');
+  const key = x => plain(x.text+'|'+x.author), seen = new Set(phrGet().flatMap(x=>[x.id,key(x)]));
+  const fresh = add.filter(x=>{ if(seen.has(x.id)||seen.has(key(x))) return false; seen.add(x.id); seen.add(key(x)); return true; });
+  try{ if(fresh.length) await phrPut(fresh); toast(fresh.length?count(fresh.length,'frase importada','frases importadas'):'Todas essas frases já estavam aqui'); }catch(err){ toast(err.message); }
+};
+
 function route(){
   if(location.hash==='#admin' && !isAdmin()){ history.replaceState(null,'','#aulas'); if(!user && !STATIC) openLogin('Entre com uma conta de administrador.'); }
-  const adm = location.hash==='#admin', log = location.hash==='#registro';
-  $('adminView').hidden = !adm; $('logView').hidden = !log;
-  document.querySelector('.content').hidden = document.querySelector('.side').hidden = adm||log;
-  $('navAdmin').classList.toggle('active',adm); $('navRegistro').classList.toggle('active',log); $('navAulas').classList.toggle('active',!adm&&!log);
-  if(adm||log) $('media').querySelector('video')?.pause();
+  const adm = location.hash==='#admin', log = location.hash==='#registro', phr = location.hash==='#frases', other = adm||log||phr;
+  $('adminView').hidden = !adm; $('logView').hidden = !log; $('phrView').hidden = !phr;
+  document.querySelector('.content').hidden = document.querySelector('.side').hidden = other;
+  $('navAdmin').classList.toggle('active',adm); $('navRegistro').classList.toggle('active',log); $('navFrases').classList.toggle('active',phr); $('navAulas').classList.toggle('active',!other);
+  if(other) $('media').querySelector('video')?.pause();
   if(adm) renderAdmin();
   if(log) renderLog();
+  if(phr) renderPhr();
   if(innerWidth<=760) collapse(true);
 }
 addEventListener('hashchange',route);
 matchMedia('(max-width:760px)').onchange = e => collapse(e.matches);
-addEventListener('storage',e=>{ if(e.key===LOG) renderLog(); });
+addEventListener('storage',e=>{ if(e.key===LOG) renderLog(); if(e.key===PHR) renderPhr(); });
 addEventListener('storage',e=>{ if(LOCAL && !STATIC && e.key==='curso.dados' && !$('dlg').open){ data = loadData(); render(); renderAdmin(); } });
 if(STATIC){
   if(cloudOn) startCloud(); else document.querySelectorAll('[data-account],#navLogin').forEach(e=>e.hidden=true);
